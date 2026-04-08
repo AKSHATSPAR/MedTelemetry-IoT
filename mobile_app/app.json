@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "MedTelemetry",
+    "slug": "medtelemetry-monitor",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#060b18"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.medtelemetry.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#060b18"
+      },
+      "package": "com.medtelemetry.app",
+      "permissions": [
+        "VIBRATE",
+        "CALL_PHONE",
+        "SEND_SMS"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "2726b681-5dcc-4271-bc36-dc9affbe70c3"
+      }
+    }
+  }
+}

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alert History — MedTelemetry</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .history-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:28px; }
+    .stat-card { text-align:center; }
+    .stat-value { font-family:var(--mono); font-size:2.4rem; font-weight:700; line-height:1; margin-bottom:4px; }
+    .stat-label { font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; }
+    .history-item { display:flex; align-items:flex-start; gap:16px; padding:18px 0; border-bottom:1px solid rgba(255,255,255,0.04); }
+    .history-icon { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex-shrink:0; }
+    .history-icon.fall { background:rgba(255,23,68,0.15); }
+    .history-icon.hr   { background:rgba(255,215,64,0.15); }
+    .history-icon.temp { background:rgba(255,152,0,0.15); }
+    .history-icon.ok   { background:rgba(0,230,118,0.15); }
+    .history-content { flex:1; }
+    .history-title { font-size:0.92rem; font-weight:600; margin-bottom:2px; }
+    .history-desc  { font-size:0.8rem; color:var(--text-secondary); }
+    .history-time  { font-size:0.72rem; color:var(--text-muted); font-family:var(--mono); white-space:nowrap; }
+    .page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:16px; }
+    .page-header h1 { font-size:1.7rem; font-weight:800; letter-spacing:-0.5px; }
+    .page-header p  { font-size:0.85rem; color:var(--text-secondary); margin-top:4px; }
+    .filter-bar { display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; }
+    .filter-btn { padding:7px 16px; border-radius:20px; border:1px solid var(--border); background:transparent; color:var(--text-secondary); font-size:0.78rem; font-family:var(--font); cursor:pointer; transition:all 0.25s; }
+    .filter-btn:hover, .filter-btn.active { border-color:rgba(0,212,255,0.4); color:var(--cyan); background:rgba(0,212,255,0.07); }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div style="display:flex;align-items:center;gap:28px;">
+      <a class="logo" href="dashboard.html">
+        <div class="logo-icon">❤️</div>
+        <div><div class="logo-text">MedTelemetry</div><div class="logo-sub">Live Monitoring</div></div>
+      </a>
+      <div class="nav-links">
+        <a class="nav-link" href="dashboard.html" data-page="dashboard">📊 Dashboard</a>
+        <a class="nav-link" href="contacts.html" data-page="contacts">📞 Contacts</a>
+        <a class="nav-link active" href="history.html" data-page="history">📋 History</a>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div class="nav-user">
+        <span class="nav-user-name" id="nav-user-name"></span>
+        <div class="nav-user-avatar" id="nav-user-avatar">?</div>
+        <button class="btn-logout" id="btn-logout">Logout</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-container">
+    <div class="page-header">
+      <div>
+        <h1>Alert History</h1>
+        <p>Complete log of all health alerts, fall events, and vital anomalies detected by the system.</p>
+      </div>
+      <button class="btn btn-secondary btn-sm" id="btn-clear-history">🗑 Clear History</button>
+    </div>
+
+    <!-- Stats -->
+    <div class="history-stats">
+      <div class="card stat-card">
+        <div class="stat-value" id="stat-total" style="color:var(--cyan);">—</div>
+        <div class="stat-label">Total Alerts</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-value" id="stat-falls" style="color:var(--red);">—</div>
+        <div class="stat-label">Falls Detected</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-value" id="stat-hr" style="color:var(--yellow);">—</div>
+        <div class="stat-label">HR Anomalies</div>
+      </div>
+      <div class="card stat-card">
+        <div class="stat-value" id="stat-temp" style="color:var(--orange);">—</div>
+        <div class="stat-label">Temp Alerts</div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-bar">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="fall">🚨 Falls</button>
+      <button class="filter-btn" data-filter="hr">💓 Heart Rate</button>
+      <button class="filter-btn" data-filter="temp">🌡️ Temperature</button>
+    </div>
+
+    <!-- Alert List -->
+    <div class="card" id="history-card">
+      <div id="history-list">
+        <div class="skeleton" style="height:60px;margin-bottom:12px;"></div>
+        <div class="skeleton" style="height:60px;margin-bottom:12px;"></div>
+        <div class="skeleton" style="height:60px;"></div>
+      </div>
+    </div>
+
+    <div class="empty-state" id="empty-state" style="display:none;">
+      <div class="empty-icon">📋</div>
+      <h3>No Alerts Recorded</h3>
+      <p>Alerts will appear here when the system detects falls, abnormal heart rates, or temperature risks.</p>
+    </div>
+  </main>
+
+  <!-- Clear confirmation modal -->
+  <div class="modal-overlay" id="clear-modal">
+    <div class="modal">
+      <h2 class="modal-title">Clear Alert History</h2>
+      <p style="color:var(--text-secondary);margin-bottom:20px;">This will permanently delete all alert records. This action cannot be undone.</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary btn-sm" id="btn-cancel-clear">Cancel</button>
+        <button class="btn btn-danger btn-sm" id="btn-confirm-clear">🗑 Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container"></div>
+
+  <script type="module">
+    import { requireAuth, showToast } from './js/auth.js';
+    import { db, collection, getDocs, deleteDoc, doc, query, orderBy, limit } from './js/firebase-config.js';
+
+    const user = await requireAuth();
+    const alertsRef = collection(db, 'users', user.uid, 'alerts');
+
+    let alerts = [];
+    let currentFilter = 'all';
+
+    // ── Load alerts ──
+    async function loadAlerts() {
+      try {
+        const snap = await getDocs(query(alertsRef, orderBy('timestamp', 'desc'), limit(100)));
+        alerts = [];
+        snap.forEach(d => alerts.push({ id: d.id, ...d.data() }));
+        updateStats();
+        renderAlerts();
+      } catch (e) {
+        console.error('[History]', e);
+        showToast('Failed to load history', 'error');
+      }
+    }
+
+    function updateStats() {
+      document.getElementById('stat-total').textContent = alerts.length;
+      document.getElementById('stat-falls').textContent = alerts.filter(a => a.type === 'fall').length;
+      document.getElementById('stat-hr').textContent    = alerts.filter(a => a.type === 'hr').length;
+      document.getElementById('stat-temp').textContent  = alerts.filter(a => a.type === 'temp').length;
+    }
+
+    function renderAlerts() {
+      const filtered = currentFilter === 'all' ? alerts : alerts.filter(a => a.type === currentFilter);
+      const listEl   = document.getElementById('history-list');
+      const emptyEl  = document.getElementById('empty-state');
+      const cardEl   = document.getElementById('history-card');
+
+      if (filtered.length === 0) {
+        cardEl.style.display  = 'none';
+        emptyEl.style.display = 'block';
+        return;
+      }
+      cardEl.style.display  = 'block';
+      emptyEl.style.display = 'none';
+
+      listEl.innerHTML = filtered.map(a => {
+        const iconMap = { fall: ['🚨','fall','Fall Detected','Patient experienced a fall event'],
+                          hr:   ['💓','hr','Heart Rate Anomaly','Abnormal BPM detected'],
+                          temp: ['🌡️','temp','Temperature Alert','Ambient temperature outside safe range'] };
+        const [icon, cls, title, desc] = iconMap[a.type] || ['ℹ️','ok','Alert',a.type];
+        const time = a.timestamp?.toDate ? a.timestamp.toDate().toLocaleString('en-IN') : '—';
+        return `
+          <div class="history-item">
+            <div class="history-icon ${cls}">${icon}</div>
+            <div class="history-content">
+              <div class="history-title">${title}</div>
+              <div class="history-desc">${desc}</div>
+            </div>
+            <div class="history-time">${time}</div>
+          </div>`;
+      }).join('');
+    }
+
+    // ── Filters ──
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderAlerts();
+      });
+    });
+
+    // ── Clear history ──
+    const clearModal = document.getElementById('clear-modal');
+    document.getElementById('btn-clear-history').addEventListener('click', () => clearModal.classList.add('open'));
+    document.getElementById('btn-cancel-clear').addEventListener('click', () => clearModal.classList.remove('open'));
+    document.getElementById('btn-confirm-clear').addEventListener('click', async () => {
+      try {
+        const snap = await getDocs(alertsRef);
+        const deletes = [];
+        snap.forEach(d => deletes.push(deleteDoc(doc(db, 'users', user.uid, 'alerts', d.id))));
+        await Promise.all(deletes);
+        showToast('History cleared', 'success');
+        clearModal.classList.remove('open');
+        await loadAlerts();
+      } catch (e) {
+        showToast('Failed to clear history', 'error');
+      }
+    });
+
+    await loadAlerts();
+  </script>
+</body>
+</html>

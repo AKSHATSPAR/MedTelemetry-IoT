@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emergency Contacts — MedTelemetry</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .contacts-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:18px; margin-top:20px; }
+    .contact-card { position:relative; }
+    .contact-card .contact-name { font-size:1.1rem; font-weight:700; margin-bottom:4px; }
+    .contact-card .contact-phone { font-family:var(--mono); font-size:0.95rem; color:var(--cyan); margin-bottom:4px; }
+    .contact-card .contact-relation { font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.8px; }
+    .contact-card .contact-actions { display:flex; gap:8px; margin-top:16px; }
+    .contact-card .primary-badge { position:absolute; top:16px; right:16px; }
+    .page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; flex-wrap:wrap; gap:16px; }
+    .page-header h1 { font-size:1.7rem; font-weight:800; letter-spacing:-0.5px; }
+    .page-header p  { font-size:0.85rem; color:var(--text-secondary); margin-top:4px; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div style="display:flex;align-items:center;gap:28px;">
+      <a class="logo" href="dashboard.html">
+        <div class="logo-icon">❤️</div>
+        <div><div class="logo-text">MedTelemetry</div><div class="logo-sub">Live Monitoring</div></div>
+      </a>
+      <div class="nav-links">
+        <a class="nav-link" href="dashboard.html" data-page="dashboard">📊 Dashboard</a>
+        <a class="nav-link active" href="contacts.html" data-page="contacts">📞 Contacts</a>
+        <a class="nav-link" href="history.html" data-page="history">📋 History</a>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div class="nav-user">
+        <span class="nav-user-name" id="nav-user-name"></span>
+        <div class="nav-user-avatar" id="nav-user-avatar">?</div>
+        <button class="btn-logout" id="btn-logout">Logout</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-container">
+    <div class="page-header">
+      <div>
+        <h1>Emergency Contacts</h1>
+        <p>These contacts will be notified via SMS and push notification when a critical alert is triggered.</p>
+      </div>
+      <button class="btn btn-primary" id="btn-add-contact">
+        <span>＋</span> <span class="btn-text">Add Contact</span>
+      </button>
+    </div>
+
+    <div class="contacts-grid" id="contacts-grid">
+      <!-- Skeleton loading -->
+      <div class="card skeleton" style="height:180px;"></div>
+      <div class="card skeleton" style="height:180px;"></div>
+    </div>
+
+    <!-- Empty state (shown when no contacts) -->
+    <div class="empty-state" id="empty-state" style="display:none;">
+      <div class="empty-icon">📞</div>
+      <h3>No Emergency Contacts</h3>
+      <p>Add emergency contacts who should be notified during critical health events.</p>
+      <button class="btn btn-secondary" id="btn-add-empty">＋ Add First Contact</button>
+    </div>
+  </main>
+
+  <!-- Add/Edit Contact Modal -->
+  <div class="modal-overlay" id="contact-modal">
+    <div class="modal">
+      <h2 class="modal-title" id="modal-title">Add Emergency Contact</h2>
+      <form id="contact-form">
+        <div class="form-group">
+          <label class="form-label" for="c-name">Full Name</label>
+          <input class="form-input" type="text" id="c-name" placeholder="Dr. Priya Sharma" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="c-phone">Phone Number</label>
+          <input class="form-input" type="tel" id="c-phone" placeholder="+91 98765 43210" required />
+          <div class="form-helper">Include country code for SMS notifications</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="c-relation">Relationship</label>
+          <select class="form-input form-select" id="c-relation">
+            <option value="Son/Daughter">Son/Daughter</option>
+            <option value="Spouse">Spouse</option>
+            <option value="Doctor">Doctor</option>
+            <option value="Caregiver">Caregiver</option>
+            <option value="Neighbor">Neighbor</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="c-email">Email (optional)</label>
+          <input class="form-input" type="email" id="c-email" placeholder="contact@email.com" />
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:10px;">
+          <input type="checkbox" id="c-primary" style="accent-color:var(--cyan);width:18px;height:18px;" />
+          <label for="c-primary" style="font-size:0.85rem;color:var(--text-secondary);cursor:pointer;">Set as <strong>Primary Contact</strong> (called first during emergencies)</label>
+        </div>
+        <div class="form-error" id="contact-error"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="btn-save">
+            <span class="spinner"></span>
+            <span class="btn-text">Save Contact</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-overlay" id="delete-modal">
+    <div class="modal">
+      <h2 class="modal-title">Delete Contact</h2>
+      <p style="color:var(--text-secondary);margin-bottom:20px;">Are you sure you want to remove <strong id="delete-name"></strong> from your emergency contacts? They will no longer receive alerts.</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary btn-sm" id="btn-cancel-delete">Cancel</button>
+        <button class="btn btn-danger btn-sm" id="btn-confirm-delete">🗑 Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container"></div>
+
+  <script type="module">
+    import { requireAuth, showToast } from './js/auth.js';
+    import { db, collection, doc, setDoc, getDoc, getDocs, addDoc, deleteDoc, serverTimestamp, query, orderBy } from './js/firebase-config.js';
+
+    const user = await requireAuth();
+    const contactsRef = collection(db, 'users', user.uid, 'contacts');
+
+    // ── State ──
+    let contacts = [];
+    let editingId = null;
+    let deletingId = null;
+
+    // ── DOM ──
+    const grid       = document.getElementById('contacts-grid');
+    const emptyState = document.getElementById('empty-state');
+    const modal      = document.getElementById('contact-modal');
+    const delModal   = document.getElementById('delete-modal');
+    const form       = document.getElementById('contact-form');
+
+    // ── Load contacts from Firestore ──
+    async function loadContacts() {
+      try {
+        const snap = await getDocs(query(contactsRef, orderBy('createdAt', 'desc')));
+        contacts = [];
+        snap.forEach(d => contacts.push({ id: d.id, ...d.data() }));
+        renderContacts();
+      } catch (e) {
+        console.error('[Contacts] Load error:', e);
+        showToast('Failed to load contacts', 'error');
+      }
+    }
+
+    function renderContacts() {
+      if (contacts.length === 0) {
+        grid.style.display = 'none';
+        emptyState.style.display = 'block';
+        return;
+      }
+      grid.style.display = 'grid';
+      emptyState.style.display = 'none';
+
+      grid.innerHTML = contacts.map(c => `
+        <div class="card contact-card" data-id="${c.id}">
+          ${c.primary ? '<div class="primary-badge"><span class="badge badge-success"><span class="badge-dot"></span>Primary</span></div>' : ''}
+          <div style="font-size:1.8rem;margin-bottom:12px;">${c.relation === 'Doctor' ? '👨‍⚕️' : c.relation === 'Caregiver' ? '🧑‍⚕️' : '👤'}</div>
+          <div class="contact-name">${esc(c.name)}</div>
+          <div class="contact-phone">${esc(c.phone)}</div>
+          <div class="contact-relation">${esc(c.relation)}</div>
+          ${c.email ? `<div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">${esc(c.email)}</div>` : ''}
+          <div class="contact-actions">
+            <button class="btn btn-secondary btn-sm btn-edit" data-id="${c.id}">✏️ Edit</button>
+            <button class="btn btn-danger btn-sm btn-delete" data-id="${c.id}">🗑</button>
+          </div>
+        </div>
+      `).join('');
+
+      // Attach event listeners
+      grid.querySelectorAll('.btn-edit').forEach(btn => {
+        btn.addEventListener('click', () => openEditModal(btn.dataset.id));
+      });
+      grid.querySelectorAll('.btn-delete').forEach(btn => {
+        btn.addEventListener('click', () => openDeleteModal(btn.dataset.id));
+      });
+    }
+
+    function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+    // ── Modal: Add/Edit ──
+    function openAddModal() {
+      editingId = null;
+      document.getElementById('modal-title').textContent = 'Add Emergency Contact';
+      form.reset();
+      modal.classList.add('open');
+    }
+
+    function openEditModal(id) {
+      editingId = id;
+      const c = contacts.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('modal-title').textContent = 'Edit Contact';
+      document.getElementById('c-name').value = c.name || '';
+      document.getElementById('c-phone').value = c.phone || '';
+      document.getElementById('c-relation').value = c.relation || 'Other';
+      document.getElementById('c-email').value = c.email || '';
+      document.getElementById('c-primary').checked = !!c.primary;
+      modal.classList.add('open');
+    }
+
+    function closeModal() { modal.classList.remove('open'); editingId = null; }
+
+    document.getElementById('btn-add-contact').addEventListener('click', openAddModal);
+    document.getElementById('btn-add-empty')?.addEventListener('click', openAddModal);
+    document.getElementById('btn-cancel').addEventListener('click', closeModal);
+
+    // ── Save contact ──
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saveBtn = document.getElementById('btn-save');
+      saveBtn.classList.add('loading');
+
+      const data = {
+        name:     document.getElementById('c-name').value.trim(),
+        phone:    document.getElementById('c-phone').value.trim(),
+        relation: document.getElementById('c-relation').value,
+        email:    document.getElementById('c-email').value.trim(),
+        primary:  document.getElementById('c-primary').checked,
+        updatedAt: serverTimestamp(),
+      };
+
+      try {
+        if (editingId) {
+          await setDoc(doc(db, 'users', user.uid, 'contacts', editingId), data, { merge: true });
+          showToast('Contact updated', 'success');
+        } else {
+          data.createdAt = serverTimestamp();
+          await addDoc(contactsRef, data);
+          showToast('Contact added', 'success');
+        }
+        closeModal();
+        await loadContacts();
+      } catch (err) {
+        console.error('[Save]', err);
+        showToast('Failed to save contact', 'error');
+      } finally {
+        saveBtn.classList.remove('loading');
+      }
+    });
+
+    // ── Delete contact ──
+    function openDeleteModal(id) {
+      deletingId = id;
+      const c = contacts.find(x => x.id === id);
+      document.getElementById('delete-name').textContent = c?.name || 'this contact';
+      delModal.classList.add('open');
+    }
+
+    document.getElementById('btn-cancel-delete').addEventListener('click', () => {
+      delModal.classList.remove('open'); deletingId = null;
+    });
+
+    document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
+      if (!deletingId) return;
+      try {
+        await deleteDoc(doc(db, 'users', user.uid, 'contacts', deletingId));
+        showToast('Contact deleted', 'success');
+        delModal.classList.remove('open');
+        deletingId = null;
+        await loadContacts();
+      } catch (err) {
+        showToast('Failed to delete', 'error');
+      }
+    });
+
+    // ── Initial load ──
+    await loadContacts();
+  </script>
+</body>
+</html>
